@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FileKeep - Organização Inteligente de Arquivos Locais</title>
+    <style>
+        /* Base and Premium Background */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #0f172a 100%);
+            background-attachment: fixed;
+            color: #f1f5f9;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-x: hidden;
+        }
+
+        /* Container Layout */
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            padding: 2rem 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        /* Header Style */
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            padding-bottom: 1.5rem;
+        }
+
+        .logo-section {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .logo-icon {
+            font-size: 2.25rem;
+            filter: drop-shadow(0 0 10px rgba(99, 102, 241, 0.5));
+        }
+
+        h1 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            background: linear-gradient(to right, #818cf8, #c084fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.025em;
+        }
+
+        .subtitle {
+            font-size: 0.875rem;
+            color: #94a3b8;
+            margin-top: 0.25rem;
+        }
+
+        .offline-badge {
+            background: rgba(34, 197, 94, 0.1);
+            color: #4ade80;
+            border: 1px solid rgba(34, 197, 94, 0.2);
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.375rem;
+        }
+
+        .offline-dot {
+            width: 6px;
+            height: 6px;
+            background-color: #22c55e;
+            border-radius: 50%;
+            box-shadow: 0 0 8px #22c55e;
+        }
+
+        /* Main Workspace: 2 Columns on Desktop */
+        main {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 2rem;
+        }
+
+        @media (min-width: 768px) {
+            main {
+                grid-template-columns: 4.5fr 5.5fr;
+            }
+        }
+
+        /* Glassmorphic Cards */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 16px;
+            padding: 1.5rem;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+            transition: transform 0.3s ease, border-color 0.3s ease;
+        }
+
+        .glass-card:hover {
+            border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .card-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 1.25rem;
+            color: #e2e8f0;
+            border-left: 3px solid #6366f1;
+            padding-left: 0.5rem;
+        }
+
+        /* Dropzone Component */
+        .dropzone {
+            border: 2px dashed rgba(255, 255, 255, 0.15);
+            border-radius: 12px;
+            padding: 2rem 1.5rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            background: rgba(255, 255, 255, 0.01);
+            margin-bottom: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.75rem;
+            position: relative;
+        }
+
+        .dropzone:hover,
+        .dropzone.dragover {
+            border-color: #6366f1;
+            background: rgba(99, 102, 241, 0.05);
+            box-shadow: 0 0 15px rgba(99, 102, 241, 0.15);
+        }
+
+        .dropzone-icon {
+            font-size: 2rem;
+            color: #818cf8;
+            transition: transform 0.2s ease;
+        }
+
+        .dropzone:hover .dropzone-icon {
+            transform: translateY(-3px);
+        }
+
+        .dropzone-text {
+            font-size: 0.9rem;
+            color: #cbd5e1;
+        }
+
+        .dropzone-subtext {
+            font-size: 0.75rem;
+            color: #64748b;
+        }
+
+        .hidden-input {
+            display: none;
+        }
+
+        /* Selected file display */
+        .selected-file-badge {
+            display: none;
+            background: rgba(99, 102, 241, 0.1);
+            border: 1px solid rgba(99, 102, 241, 0.2);
+            border-radius: 8px;
+            padding: 0.75rem;
+            margin-bottom: 1.25rem;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+        }
+
+        .file-info-text {
+            display: flex;
+            flex-direction: column;
+            gap: 0.15rem;
+            text-align: left;
+            overflow: hidden;
+        }
+
+        .file-name-label {
+            font-weight: 500;
+            font-size: 0.85rem;
+            color: #e2e8f0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .file-meta-label {
+            font-size: 0.75rem;
+            color: #94a3b8;
+        }
+
+        .remove-file-btn {
+            background: transparent;
+            border: none;
+            color: #ef4444;
+            cursor: pointer;
+            font-size: 1rem;
+            padding: 0.25rem;
+            border-radius: 4px;
+            transition: background 0.2s;
+        }
+
+        .remove-file-btn:hover {
+            background: rgba(239, 68, 68, 0.1);
+        }
+
+        /* Form elements */
+        .form-group {
+            margin-bottom: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.375rem;
+        }
+
+        label {
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: #94a3b8;
+        }
+
+        input[type="text"],
+        select,
+        textarea {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 8px;
+            padding: 0.75rem;
+            color: #f8fafc;
+            font-size: 0.9rem;
+            transition: all 0.2s ease;
+            width: 100%;
+            font-family: inherit;
+        }
+
+        input[type="text"]:focus,
+        select:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #818cf8;
+            box-shadow: 0 0 10px rgba(129, 140, 248, 0.15);
+            background: rgba(15, 23, 42, 0.8);
+        }
+
+        select option {
+            background: #1e1b4b;
+            color: #f1f5f9;
+        }
+
+        textarea {
+            resize: none;
+        }
+
+        /* Primary Action Button */
+        .btn-submit {
+            background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+            border: none;
+            border-radius: 8px;
+            padding: 0.875rem;
+            color: #ffffff;
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            width: 100%;
+            transition: all 0.25s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.2);
+        }
+
+        .btn-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(99, 102, 241, 0.4);
+            filter: brightness(1.1);
+        }
+
+        .btn-submit:active {
+            transform: translateY(0);
+        }
+
+        .btn-submit:disabled {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            color: #64748b;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* Right column: Search and Listing */
+        .search-container {
+            margin-bottom: 1.5rem;
+            position: relative;
+        }
+
+        .search-input {
+            padding-left: 2.5rem;
+            font-size: 0.95rem;
+            border-radius: 10px;
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 0.875rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #64748b;
+            font-size: 1rem;
+            pointer-events: none;
+        }
+
+        /* File list container */
+        .file-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.875rem;
+            max-height: 580px;
+            overflow-y: auto;
+            padding-right: 0.25rem;
+        }
+
+        /* Custom scrollbar for file list */
+        .file-list::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .file-list::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.01);
+            border-radius: 4px;
+        }
+
+        .file-list::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+        }
+
+        .file-list::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        /* File Card Item */
+        .file-item {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            border-radius: 10px;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            transition: all 0.2s ease;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .file-item:hover {
+            background: rgba(255, 255, 255, 0.04);
+            border-color: rgba(255, 255, 255, 0.08);
+            transform: scale(1.01);
+        }
+
+        .file-item-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 0.75rem;
+        }
+
+        .file-title-section {
+            display: flex;
+            align-items: center;
+            gap: 0.625rem;
+            overflow: hidden;
+        }
+
+        .file-type-icon {
+            font-size: 1.5rem;
+            flex-shrink: 0;
+        }
+
+        .file-names {
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .file-custom-name {
+            font-weight: 600;
+            font-size: 0.95rem;
+            color: #f1f5f9;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .file-original-name {
+            font-size: 0.75rem;
+            color: #64748b;
+            font-style: italic;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .file-item-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-action {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 6px;
+            color: #94a3b8;
+            cursor: pointer;
+            padding: 0.375rem;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-action:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: #f1f5f9;
+            transform: translateY(-1px);
+        }
+
+        .btn-action.delete:hover {
+            background: rgba(239, 68, 68, 0.15);
+            border-color: rgba(239, 68, 68, 0.3);
+            color: #f87171;
+        }
+
+        .file-item-details {
+            font-size: 0.8rem;
+            color: #cbd5e1;
+            line-height: 1.35;
+            border-top: 1px solid rgba(255, 255, 255, 0.03);
+            padding-top: 0.5rem;
+            word-break: break-word;
+        }
+
+        .file-item-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.7rem;
+            color: #64748b;
+            margin-top: 0.25rem;
+        }
+
+        .file-item-meta {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        /* Category Badges */
+        .category-badge {
+            padding: 0.15rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+
+        .cat-Trabalho {
+            background: rgba(34, 197, 94, 0.12);
+            color: #4ade80;
+            border: 1px solid rgba(34, 197, 94, 0.2);
+        }
+
+        .cat-Estudos {
+            background: rgba(59, 130, 246, 0.12);
+            color: #60a5fa;
+            border: 1px solid rgba(59, 130, 246, 0.2);
+        }
+
+        .cat-Finanças {
+            background: rgba(234, 179, 8, 0.12);
+            color: #facc15;
+            border: 1px solid rgba(234, 179, 8, 0.2);
+        }
+
+        .cat-Pessoal {
+            background: rgba(168, 85, 247, 0.12);
+            color: #c084fc;
+            border: 1px solid rgba(168, 85, 247, 0.2);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 3rem 1rem;
+            color: #64748b;
+            font-size: 0.9rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .empty-icon {
+            font-size: 2.5rem;
+            opacity: 0.5;
+        }
+
+        /* Toast feedback */
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            background: rgba(30, 27, 75, 0.85);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 8px;
+            padding: 0.875rem 1.25rem;
+            color: #f1f5f9;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+            display: none;
+            align-items: center;
+            gap: 0.625rem;
+            z-index: 1000;
+            animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            font-size: 0.85rem;
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(100px);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .toast.success {
+            border-left: 4px solid #22c55e;
+        }
+
+        .toast.error {
+            border-left: 4px solid #ef4444;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <div class="logo-section">
+                <span class="logo-icon">📂</span>
+                <div>
+                    <h1>FileKeep</h1>
+                    <div class="subtitle">Indexação e Catálogo Local de Arquivos</div>
+                </div>
+            </div>
+            <div class="offline-badge">
+                <div class="offline-dot"></div>
+                Offline-First
+            </div>
+        </header>
+
+        <main>
+            <!-- Form Card (Lucas) -->
+            <section class="glass-card">
+                <div class="card-title">Catalogar Novo Arquivo</div>
+
+                <form id="uploadForm">
+                    <!-- Dropzone -->
+                    <div class="dropzone" id="dropzone" aria-label="Área para soltar arquivos" tabindex="0">
+                        <span class="dropzone-icon">📥</span>
+                        <div class="dropzone-text">Arraste um arquivo aqui ou clique para selecionar</div>
+                        <div class="dropzone-subtext">Limite de 50MB por arquivo</div>
+                        <input type="file" id="fileInput" class="hidden-input" />
+                    </div>
+
+                    <!-- Selected File Badge -->
+                    <div class="selected-file-badge" id="selectedFileBadge">
+                        <div class="file-info-text">
+                            <span class="file-name-label" id="badgeFilename">nome_do_arquivo.pdf</span>
+                            <span class="file-meta-label" id="badgeMeta">PDF • 1024 KB</span>
+                        </div>
+                        <button type="button" class="remove-file-btn" id="removeFileBtn"
+                            title="Remover arquivo selecionado">✕</button>
+                    </div>
+
+                    <!-- Nome Customizado -->
+                    <div class="form-group">
+                        <label for="nomeCustomizado">Nome Customizado (Apelido)</label>
+                        <input type="text" id="nomeCustomizado" placeholder="Deixe em branco para usar o nome original"
+                            maxlength="100" />
+                    </div>
+
+                    <!-- Categoria -->
+                    <div class="form-group">
+                        <label for="categoria">Categoria *</label>
+                        <select id="categoria" required>
+                            <option value="" disabled selected>Selecione uma Categoria...</option>
+                            <option value="Trabalho">💼 Trabalho</option>
+                            <option value="Estudos">📚 Estudos</option>
+                            <option value="Finanças">💵 Finanças</option>
+                            <option value="Pessoal">👤 Pessoal</option>
+                        </select>
+                    </div>
+
+                    <!-- Descrição -->
+                    <div class="form-group">
+                        <label for="descricao">Descrição (Opcional)</label>
+                        <textarea id="descricao" placeholder="Inserir palavras-chave ou notas sobre o arquivo..."
+                            rows="3" maxlength="300"></textarea>
+                    </div>
+
+                    <button type="submit" class="btn-submit" id="submitBtn" disabled>
+                        <span>Indexar Arquivo</span>
+                    </button>
+                </form>
+            </section>
+
+            <!-- Listing Card (Beatriz) -->
+            <section class="glass-card">
+                <div class="card-title">Arquivos Catalogados</div>
+
+                <!-- Search -->
+                <div class="search-container">
+                    <span class="search-icon">🔍</span>
+                    <input type="text" class="search-input" id="searchBar"
+                        placeholder="Buscar por apelido, nome original, tag ou descrição..." />
+                </div>
+
+                <!-- List Output -->
+                <div class="file-list" id="fileList">
+                    <div class="empty-state">
+                        <span class="empty-icon">📁</span>
+                        <span>Nenhum arquivo catalogado ainda.</span>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Toast Alerts -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // Global variables
+        let filesData = [];
+        let selectedFile = null;
+
+        // Elements
+        const dropzone = document.getElementById("dropzone");
+        const fileInput = document.getElementById("fileInput");
+        const selectedFileBadge = document.getElementById("selectedFileBadge");
+        const badgeFilename = document.getElementById("badgeFilename");
+        const badgeMeta = document.getElementById("badgeMeta");
+        const removeFileBtn = document.getElementById("removeFileBtn");
+        const uploadForm = document.getElementById("uploadForm");
+        const nomeCustomizado = document.getElementById("nomeCustomizado");
+        const categoria = document.getElementById("categoria");
+        const descricao = document.getElementById("descricao");
+        const submitBtn = document.getElementById("submitBtn");
+        const searchBar = document.getElementById("searchBar");
+        const fileList = document.getElementById("fileList");
+        const toast = document.getElementById("toast");
+
+        // UI Helpers
+        function showToast(message, isError = false) {
+            toast.textContent = message;
+            toast.className = `toast ${isError ? 'error' : 'success'}`;
+            toast.style.display = "flex";
+            setTimeout(() => {
+                toast.style.display = "none";
+            }, 3500);
+        }
+
+        function formatSize(sizeInKb) {
+            if (sizeInKb < 1024) return `${sizeInKb} KB`;
+            return `${(sizeInKb / 1024).toFixed(1)} MB`;
+        }
+
+        function getFileIcon(ext) {
+            const e = ext.toLowerCase();
+            if (['.jpg', '.jpeg', '.png', '.gif', '.webp', '.svg'].includes(e)) return "🖼️";
+            if (['.pdf'].includes(e)) return "📄";
+            if (['.xls', '.xlsx', '.csv', '.ods'].includes(e)) return "📊";
+            if (['.doc', '.docx', '.odt', '.txt', '.md'].includes(e)) return "📝";
+            if (['.zip', '.rar', '.tar', '.gz'].includes(e)) return "📦";
+            return "📁";
+        }
+
+        // File Handler
+        function handleFileSelection(file) {
+            if (!file) return;
+
+            // Check size (50MB)
+            if (file.size > 50 * 1024 * 1024) {
+                showToast("Arquivo muito grande! Limite de 50MB excedido.", true);
+                clearFileSelection();
+                return;
+            }
+
+            selectedFile = file;
+            const sizeKb = Math.max(1, Math.round(file.size / 1024));
+            const ext = file.name.includes('.') ? file.name.substring(file.name.lastIndexOf('.')) : '';
+
+            badgeFilename.textContent = file.name;
+            badgeMeta.textContent = `${ext.toUpperCase().replace('.', '')} • ${formatSize(sizeKb)}`;
+
+            dropzone.style.display = "none";
+            selectedFileBadge.style.display = "flex";
+            submitBtn.disabled = false;
+
+            // Auto populate customized name if empty
+            if (!nomeCustomizado.value.strip) {
+                const baseName = file.name.substring(0, file.name.lastIndexOf('.')) || file.name;
+                nomeCustomizado.value = baseName;
+            }
+        }
+
+        function clearFileSelection() {
+            selectedFile = null;
+            fileInput.value = "";
+            dropzone.style.display = "flex";
+            selectedFileBadge.style.display = "none";
+            submitBtn.disabled = true;
+            nomeCustomizado.value = "";
+        }
+
+        // Drag and Drop Listeners
+        dropzone.addEventListener("click", () => fileInput.click());
+
+        dropzone.addEventListener("dragover", (e) => {
+            e.preventDefault();
+            dropzone.classList.add("dragover");
+        });
+
+        dropzone.addEventListener("dragleave", () => {
+            dropzone.classList.remove("dragover");
+        });
+
+        dropzone.addEventListener("drop", (e) => {
+            e.preventDefault();
+            dropzone.classList.remove("dragover");
+            if (e.dataTransfer.files.length > 0) {
+                handleFileSelection(e.dataTransfer.files[0]);
+            }
+        });
+
+        fileInput.addEventListener("change", (e) => {
+            if (e.target.files.length > 0) {
+                handleFileSelection(e.target.files[0]);
+            }
+        });
+
+        removeFileBtn.addEventListener("click", clearFileSelection);
+
+        // Keyboard accessibility
+        dropzone.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                fileInput.click();
+            }
+        });
+
+        // Load files from Backend
+        async function fetchFiles() {
+            try {
+                const res = await fetch("/api/arquivos");
+                if (!res.ok) throw new Error("Erro ao listar arquivos");
+                filesData = await res.json();
+                renderFiles(filesData);
+            } catch (err) {
+                console.error(err);
+                showToast("Erro ao conectar com o banco local.", true);
+            }
+        }
+
+        // Render Files List
+        function renderFiles(items) {
+            if (items.length === 0) {
+                fileList.innerHTML = `
+                    <div class="empty-state">
+                        <span class="empty-icon">📁</span>
+                        <span>Nenhum arquivo encontrado.</span>
+                    </div>
+                `;
+                return;
+            }
+
+            fileList.innerHTML = items.map(file => {
+                const date = new Date(file.data_indexacao);
+                const formattedDate = isNaN(date.getTime()) ? file.data_indexacao : date.toLocaleString('pt-BR');
+                const descHtml = file.descricao ? `<div class="file-item-details">${escapeHtml(file.descricao)}</div>` : "";
+
+                return `
+                    <div class="file-item" data-id="${file.id}">
+                        <div class="file-item-header">
+                            <div class="file-title-section">
+                                <span class="file-type-icon">${getFileIcon(file.extensao)}</span>
+                                <div class="file-names">
+                                    <span class="file-custom-name" title="${escapeHtml(file.nome_customizado)}">${escapeHtml(file.nome_customizado)}</span>
+                                    <span class="file-original-name" title="${escapeHtml(file.nome_original)}">${escapeHtml(file.nome_original)}</span>
+                                </div>
+                            </div>
+                            <div class="file-item-actions">
+                                <a href="/api/arquivos/download/${file.id}" target="_blank" class="btn-action" title="Abrir / Baixar arquivo">
+                                    📥
+                                </a>
+                                <button type="button" class="btn-action delete" onclick="deleteFile(${file.id})" title="Excluir arquivo permanentemente">
+                                    🗑️
+                                </button>
+                            </div>
+                        </div>
+                        ${descHtml}
+                        <div class="file-item-footer">
+                            <span class="category-badge cat-${file.categoria}">${file.categoria}</span>
+                            <div class="file-item-meta">
+                                <span>${formatSize(file.tamanho_kb)}</span>
+                                <span>•</span>
+                                <span>${formattedDate}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        // Delete Handler
+        async function deleteFile(id) {
+            if (!confirm("Tem certeza que deseja excluir permanentemente este arquivo?")) return;
+
+            try {
+                const res = await fetch(`/api/arquivos/${id}`, { method: "DELETE" });
+                if (!res.ok) throw new Error("Falha ao excluir o arquivo.");
+
+                showToast("Arquivo removido com sucesso.");
+                fetchFiles();
+            } catch (err) {
+                console.error(err);
+                showToast("Erro ao excluir arquivo.", true);
+            }
+        }
+
+        // Form Submit
+        uploadForm.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            if (!selectedFile) return;
+
+            const formData = new FormData();
+            formData.append("file", selectedFile);
+            formData.append("nome_customizado", nomeCustomizado.value);
+            formData.append("categoria", categoria.value);
+            formData.append("descricao", descricao.value);
+
+            submitBtn.disabled = true;
+            const originalBtnText = submitBtn.innerHTML;
+            submitBtn.innerHTML = "<span>Indexando...</span>";
+
+            try {
+                const res = await fetch("/api/arquivos", {
+                    method: "POST",
+                    body: formData
+                });
+
+                if (!res.ok) {
+                    const data = await res.json();
+                    throw new Error(data.error || "Erro ao salvar arquivo.");
+                }
+
+                showToast("Arquivo indexado com sucesso!");
+                clearFileSelection();
+                uploadForm.reset();
+                fetchFiles();
+            } catch (err) {
+                console.error(err);
+                showToast(err.message, true);
+                submitBtn.disabled = false;
+            } finally {
+                submitBtn.innerHTML = originalBtnText;
+            }
+        });
+
+        // Reactive Client-Side Search
+        searchBar.addEventListener("input", (e) => {
+            const query = e.target.value.toLowerCase().trim();
+            if (!query) {
+                renderFiles(filesData);
+                return;
+            }
+
+            const filtered = filesData.filter(file => {
+                return file.nome_customizado.toLowerCase().includes(query) ||
+                    file.nome_original.toLowerCase().includes(query) ||
+                    file.categoria.toLowerCase().includes(query) ||
+                    (file.descricao && file.descricao.toLowerCase().includes(query)) ||
+                    file.extensao.toLowerCase().includes(query);
+            });
+            renderFiles(filtered);
+        });
+
+        // Escape HTML to prevent injection
+        function escapeHtml(str) {
+            if (!str) return "";
+            return str
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        // Initialize
+        fetchFiles();
+    </script>
+</body>
+
+</html>

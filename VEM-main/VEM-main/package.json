@@ -1,0 +1,8 @@
+{
+  "name": "vem-main-core",
+  "version": "1.0.0",
+  "description": "FileKeep - Organização Inteligente de Arquivos Locais",
+  "scripts": {
+    "start": "py app.py"
+  }
+}
